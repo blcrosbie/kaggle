@@ -1,0 +1,20 @@
+# kind ref   (outputs/CSVs only are merged; nothing here is executed)
+dataset georgymamarin/santa-2026-two-program-lineages
+dataset ishankarnick/santa-2026-frontier-programs
+dataset viktorbarbarich/santa-2026-value-graph-lns-programs
+dataset viktorbarbarich/santa-2026-best-programs-explained
+dataset goodpjw2008/santa-2026-dag-lns-programs
+dataset leoprovorov/santa-2026-ice-and-fire-programs
+dataset royalacecat/santa-2026-fusion-frontier-data
+dataset eldlabl0/santa-likes-elfs-solutions
+dataset ozertuu/santa-2026-sota-portfolio-programs
+dataset ozertuu/santa-2026-verified-programs
+dataset alexchilton/santa-2026-rudolph-programs
+dataset prvsiyan/santa-is-not-happy-programs
+dataset sefacicek46/santa-2026-hyperwalk-programs-127988
+dataset evgendvorkin/santa-2026-arithmetic-program-atlas
+kernel goodpjw2008/santa-2026-deep-rebuild-annealing-lb-124-799
+kernel leoprovorov/cut-regrow-value-set-search-santa-2026
+kernel ozertuu/santa-2026-sota-portfolio-lb-124-799
+kernel boruikang/santa-2026-live-intel-frontier-lb-124-799
+kernel viktorbarbarich/100k-is-probably-out-of-reach-trying-to-prove-it

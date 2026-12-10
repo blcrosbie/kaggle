@@ -26,3 +26,8 @@ march-machine-learning-mania-2026/input/MMasseyOrdinals.csv
 kaggle.json
 .env
 */.env
+
+# santa-2026: solution store, logs, binaries
+santa-2026/solutions/
+santa-2026/logs_*
+santa-2026/cpp/*.exe
