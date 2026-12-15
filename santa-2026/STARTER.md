@@ -133,15 +133,29 @@ The manual steps it wraps:
 ```bash
 # 1. pull fresh public outputs and merge (cheap gains whenever the public frontier moves)
 .venv/Scripts/kaggle kernels list --competition santa-2026 --sort-by dateRun --page-size 30
+```
+
+```bash
 .venv/Scripts/kaggle kernels output <user>/<notebook> -p data/public/<notebook>
+```
+
+```bash
 .venv/Scripts/python src/merge_csv.py data/public/*/*.csv
+```
 
 # 2. run our own search (merges improvements automatically, never makes the store worse)
+```bash
 .venv/Scripts/python src/cpprun.py --set practice --nomerge   # benchmark an idea first
-.venv/Scripts/python src/cpprun.py --set scored --seed 7      # then the real thing
+```
+```bash
+.venv/Scripts/python src/cpprun.py --set scored --seed 7 --noise 0.5   # then the real thing (new seed each run)
+```
 
+```bash
 # 3. bank it
 .venv/Scripts/python src/submit.py            # dry run: writes + validates, prints score
+```
+```bash
 .venv/Scripts/python src/submit.py --go -m "what changed"
 ```
 

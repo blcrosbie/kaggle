@@ -66,6 +66,9 @@ struct State {
 
 struct Solver {
     Puzzle P; mt19937_64 rng;
+    double deepP = getenv("LNS_DEEP") ? atof(getenv("LNS_DEEP")) : 0.0;  // share of moves allowed a 3-helper regrow
+    long bigCones = 0;
+    double elimP = getenv("LNS_ELIM") ? atof(getenv("LNS_ELIM")) : 0.0;  // share of moves that try shared-helper removal
     unordered_set<u64> isStart, isTarget;
     HMap Rh, L1h; vector<Rec> L1r; vector<u64> L1v;
 
@@ -259,7 +262,191 @@ struct Solver {
                 }
             }
         }
+        if (maxNew < 3) return plan;
+        deepCalls++;
+        plan = deep3(t, R);
+        if (!plan.empty()) deepFound++;
         return plan;
+    }
+
+    // ---------------------------------------------------------------- 3-helper regrow (meet in the middle)
+    // R = reusable values, L1 = one-step values over R (built above). Shapes searched, with t the value to rebuild:
+    //   A: t = y' o w,        w = c o y          (y, y' in L1, c in R)       helpers y, y', w
+    //   B: t = a o w,         w = y o z          (a in R, y, z in L1)        helpers y, z, w
+    //   C: t = a o w,  w = b o u,  u = c o y     (a, b, c in R, y in L1)     helpers y, u, w
+    // A and C share one enumeration of v = c o y: look v up in WA (w-values that finish t with some y')
+    // and in UC (u-values two R-steps below t). B scans L1 against a few w-values one R-step below t.
+    // Anchors are sampled (DEEP_* below) so one call stays well under a second.
+    long deepCalls = 0, deepFound = 0;
+    HMap WAh, UCh; vector<pair<int, Inv>> WAr; vector<array<u64, 2>> UCab; vector<array<Inv, 2>> UCiv;
+
+    bool fresh(u64 v, u64 t) { return v != t && v <= P.lim && v > 0 && Rh.find(v) < 0; }
+
+    // every helper new, distinct, not t; last step makes t
+    bool planOK(const vector<Rec>& pl, u64 t) {
+        unordered_set<u64> seen; u64 v = 0;
+        for (size_t i = 0; i < pl.size(); i++) {
+            if (!applyop(pl[i].op, pl[i].x, pl[i].y, P.lim, v)) return false;
+            if (i + 1 < pl.size() && (!fresh(v, t) || !seen.insert(v).second)) return false;
+        }
+        return v == t;
+    }
+
+    vector<Rec> deep3(u64 t, const vector<u64>& R) {
+        const size_t DEEP_C = 24, DEEP_A = 32, DEEP_B = 6;
+        u64 lim = P.lim; size_t n = R.size(), m1 = L1v.size();
+        vector<Rec> plan;
+        if (!n || !m1) return plan;
+        Inv iv[6], iv2[6];
+        // WA: w -> (y', inverse) with t = y' o w
+        if (!WAh.mask) { WAh.init(1 << 20); UCh.init(1 << 19); }
+        WAh.clear(); WAr.clear();
+        for (size_t i = 0; i < m1 && WAr.size() < (1u << 19); i++) {
+            int m = inverses(t, L1v[i], lim, iv);
+            for (int k = 0; k < m; k++) if (fresh(iv[k].b, t) && WAh.insert(iv[k].b, WAr.size())) WAr.push_back({(int)i, iv[k]});
+        }
+        // UC: u -> (a, b, inverses) with t = a o (b o u), sampled anchors a
+        UCh.clear(); UCab.clear(); UCiv.clear();
+        vector<u64> ws; vector<pair<u64, Inv>> wsrc;
+        for (size_t s = 0; s < min(n, DEEP_A); s++) {
+            u64 a = R[n > DEEP_A ? rng() % n : s];
+            int m = inverses(t, a, lim, iv);
+            for (int k = 0; k < m; k++) {
+                u64 w = iv[k].b; if (!fresh(w, t)) continue;
+                wsrc.push_back({a, iv[k]});
+                for (size_t j = 0; j < n && UCab.size() < (1u << 18); j++) {
+                    u64 b = R[j]; int m2 = inverses(w, b, lim, iv2);
+                    for (int q = 0; q < m2; q++) if (fresh(iv2[q].b, t) && UCh.insert(iv2[q].b, UCab.size())) { UCab.push_back({a, b}); UCiv.push_back({iv[k], iv2[q]}); }
+                }
+            }
+        }
+        // A + C: enumerate v = c o y
+        auto tryV = [&](u64 v, Rec rv, int yi) -> bool {
+            if (!fresh(v, t) || L1h.find(v) >= 0) return false;
+            int k = WAh.find(v);
+            if (k >= 0) {
+                auto& e = WAr[k]; u64 y2 = L1v[e.first];
+                vector<Rec> pl = {L1r[yi]};
+                if (y2 != L1v[yi]) pl.push_back(L1r[e.first]);
+                pl.push_back(rv); pl.push_back(mk(e.second, y2));
+                if (planOK(pl, t)) { plan = pl; return true; }
+            }
+            k = UCh.find(v);
+            if (k >= 0) {
+                vector<Rec> pl = {L1r[yi], rv, mk(UCiv[k][1], UCab[k][1]), mk(UCiv[k][0], UCab[k][0])};
+                if (planOK(pl, t)) { plan = pl; return true; }
+            }
+            return false;
+        };
+        for (size_t s = 0; s < min(n, DEEP_C); s++) {
+            u64 c = R[n > DEEP_C ? rng() % n : s];
+            for (size_t i = 0; i < m1; i++) {
+                u64 y = L1v[i], v;
+                if (applyop('+', c, y, lim, v) && tryV(v, {c, y, '+'}, i)) return plan;
+                if (applyop('*', c, y, lim, v) && tryV(v, {c, y, '*'}, i)) return plan;
+                if (applyop('-', c, y, lim, v) && tryV(v, {c, y, '-'}, i)) return plan;
+                if (applyop('-', y, c, lim, v) && tryV(v, {y, c, '-'}, i)) return plan;
+                if (applyop('/', c, y, lim, v) && tryV(v, {c, y, '/'}, i)) return plan;
+                if (applyop('/', y, c, lim, v) && tryV(v, {y, c, '/'}, i)) return plan;
+            }
+        }
+        // B: w one R-step below t, w = y o z over L1
+        shuffle(wsrc.begin(), wsrc.end(), rng);
+        for (size_t s = 0; s < min(wsrc.size(), DEEP_B); s++) {
+            u64 a = wsrc[s].first, w = wsrc[s].second.b;
+            for (size_t i = 0; i < m1; i++) {
+                int m = inverses(w, L1v[i], lim, iv);
+                for (int k = 0; k < m; k++) { int z = L1h.find(iv[k].b); if (z < 0) continue;
+                    vector<Rec> pl = {L1r[i]};
+                    if (L1v[z] != L1v[i]) pl.push_back(L1r[z]);
+                    pl.push_back(mk(iv[k], L1v[i])); pl.push_back(mk(wsrc[s].second, a));
+                    if (planOK(pl, t)) return pl;
+                }
+            }
+        }
+        return plan;
+    }
+
+    // ---------------------------------------------------------------- shared-helper removal
+    // Pick a non-target helper h used by several values (consumers). Rebuild every consumer without h, from values
+    // that neither depend on it nor are part of h's private cone; then h (and that cone) is dead and pruned.
+    // Pass 1 tries a recipe over existing values for each consumer (no new helpers, microseconds); consumers
+    // that fail get a share of the budget |cone(h)| + slack. Net change is measured exactly after pruning.
+    long elimTry = 0, elimAcc = 0, elimGain = 0;
+
+    static void buildCons(const State& S, unordered_map<u64, vector<u64>>& cons) {
+        for (auto& kv : S.rec) { cons[kv.second.x].push_back(kv.first); if (kv.second.y != kv.second.x) cons[kv.second.y].push_back(kv.first); }
+    }
+    unordered_set<u64> privCone(const State& S, unordered_map<u64, vector<u64>>& cons, u64 X) {
+        unordered_set<u64> D = {X};
+        for (bool grow = true; grow;) {
+            grow = false;
+            for (auto& kv : S.rec) {
+                u64 v = kv.first;
+                if (D.count(v) || isTarget.count(v)) continue;
+                auto& cs = cons[v];
+                if (cs.empty()) continue;
+                bool all = true; for (u64 c : cs) if (!D.count(c)) { all = false; break; }
+                if (all) { D.insert(v); grow = true; }
+            }
+        }
+        return D;
+    }
+    static unordered_set<u64> descendants(unordered_map<u64, vector<u64>>& cons, u64 X) {
+        unordered_set<u64> desc; vector<u64> st = {X};
+        while (!st.empty()) { u64 v = st.back(); st.pop_back(); for (u64 c : cons[v]) if (!desc.count(c)) { desc.insert(c); st.push_back(c); } }
+        return desc;
+    }
+
+    bool elim(State& S, int slack) {
+        vector<u64> hs;
+        for (auto& kv : S.rec) if (!isTarget.count(kv.first)) hs.push_back(kv.first);
+        if (hs.empty()) return false;
+        u64 h = hs[rng() % hs.size()];
+        unordered_map<u64, vector<u64>> cons; buildCons(S, cons);
+        vector<u64> C = cons[h];
+        if (C.empty()) return false;
+        unordered_set<u64> Ph = privCone(S, cons, h);
+        int budget = (int)Ph.size() + slack;
+        elimTry++;
+        shuffle(C.begin(), C.end(), rng);
+        State N = S;
+        unordered_map<u64, double> pri;
+        for (size_t i = 0; i < S.order.size(); i++) pri[S.order[i]] = i;
+        auto reusable = [&](u64 c) {
+            unordered_set<u64> desc = descendants(cons, c);
+            vector<u64> R;
+            for (u64 s : P.start) R.push_back(s);
+            for (auto& kv : S.rec) { u64 v = kv.first; if (v != c && !Ph.count(v) && !desc.count(v)) R.push_back(v); }
+            return R;
+        };
+        vector<pair<u64, vector<u64>>> fails;
+        for (u64 c : C) {
+            vector<u64> R = reusable(c);
+            vector<Rec> plan = regrow(c, R, 0, nullptr);
+            if (plan.empty()) { fails.push_back({c, std::move(R)}); continue; }
+            N.rec[c] = plan[0];
+        }
+        int used = 0;
+        for (auto& f : fails) {
+            int room = min(budget - used, 2);
+            if (room < 1) return false;
+            vector<Rec> plan = regrow(f.first, f.second, room, nullptr);
+            if (plan.empty()) return false;
+            for (size_t i = 0; i < plan.size(); i++) {
+                u64 v; applyop(plan[i].op, plan[i].x, plan[i].y, P.lim, v);
+                N.rec[v] = plan[i];
+                if (v != f.first) pri[v] = pri[f.first] - 0.5 + 0.01 * i;
+            }
+            used += (int)plan.size() - 1;
+        }
+        prune(N);
+        if (N.rec.count(h) || N.rec.size() > S.rec.size() + slack) return false;
+        if (!schedule(N, pri)) return false;
+        elimAcc++;
+        if (N.rec.size() < S.rec.size()) elimGain++;
+        S = std::move(N);
+        return true;
     }
 
     // one move; returns true if state changed (S updated in place)
@@ -290,7 +477,10 @@ struct Solver {
         vector<u64> R;
         for (u64 s : P.start) R.push_back(s);
         for (auto& kv : S.rec) if (!D.count(kv.first) && !desc.count(kv.first)) R.push_back(kv.first);
-        int maxNew = min<int>((int)D.size() - 1 + slack, 2);
+        // 3 helpers only when the cut cone pays for them, and only on a sampled share of moves (each costs ~0.1-1 s)
+        int cap = (deepP > 0 && uniform_real_distribution<double>(0, 1)(rng) < deepP) ? 3 : 2;
+        int maxNew = min<int>((int)D.size() - 1 + slack, cap);
+        if (maxNew == 3) bigCones++;
         if (maxNew < 0) return false;
         Rec old = S.rec.at(X);
         vector<Rec> plan = regrow(X, R, maxNew, &old);
@@ -347,11 +537,12 @@ int main(int argc, char** argv) {
             for (int r = 0; r < 20; r++) {
                 moves++;
                 int slack = (uniform_real_distribution<double>(0, 1)(s.rng) < pw) ? 1 : 0;
-                if (s.move(S, slack)) { acc++; if (S.rec.size() < best.rec.size()) best = S; }
+                bool ok = (s.elimP > 0 && uniform_real_distribution<double>(0, 1)(s.rng) < s.elimP) ? s.elim(S, slack) : s.move(S, slack);
+                if (ok) { acc++; if (S.rec.size() < best.rec.size()) best = S; }
             }
             if (S.rec.size() > best.rec.size() + 3) S = best;
         }
-        if (getenv("LNS_DEBUG")) fprintf(stderr, "%s: L0=%zu set=%zu best=%zu moves=%ld acc=%ld\n", p.id.c_str(), L0, S.rec.size(), best.rec.size(), moves, acc);
+        if (getenv("LNS_DEBUG")) fprintf(stderr, "%s: L0=%zu set=%zu best=%zu moves=%ld acc=%ld deep: cones=%ld calls=%ld found=%ld elim: try=%ld acc=%ld gain=%ld\n", p.id.c_str(), L0, S.rec.size(), best.rec.size(), moves, acc, s.bigCones, s.deepCalls, s.deepFound, s.elimTry, s.elimAcc, s.elimGain);
         if (best.rec.size() < L0) {
             auto prog = s.emit(best);
             out << p.id << " [";

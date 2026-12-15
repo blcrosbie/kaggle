@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 import time
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
 from calc import ROOT, check, load_best, load_puzzles, lower_bound, merge_into_best, score
@@ -37,6 +37,20 @@ def run_chunk(chunk, args, tmpdir: Path, k: int):
     return out
 
 
+def progress(tmpdir: Path, nchunks: int, total: int, t0: float):
+    """The solver flushes one line per finished puzzle, so counting lines = puzzles done."""
+    done = 0
+    for k in range(nchunks):
+        try:
+            done += (tmpdir / f"out{k}.txt").read_bytes().count(b"\n")
+        except OSError:
+            pass
+    el = time.time() - t0
+    eta = f"~{el / done * (total - done) / 60:.0f} min left" if done else "estimating..."
+    bar = "#" * (30 * done // max(total, 1))
+    print(f"\r  [{bar:<30}] {done}/{total}  {el / 60:.1f} min elapsed, {eta}   ", end="", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", default="practice", choices=["practice", "scored"])
@@ -46,7 +60,7 @@ def main():
     ap.add_argument("--B0", type=float, default=20.0)
     ap.add_argument("--maxexact", type=int, default=5)
     ap.add_argument("--noise", type=float, default=0.0)
-    ap.add_argument("--workers", type=int, default=15)
+    ap.add_argument("--workers", type=int, default=12)
     ap.add_argument("--nomerge", action="store_true")
     a = ap.parse_args()
     puzzles = load_puzzles(a.set)
@@ -58,9 +72,17 @@ def main():
     chunks = [c for c in chunks if c]
     t0 = time.time()
     res = {}
+    if a.noise == 0 and a.seed != 1:
+        print(f"note: --seed only matters with --noise > 0; with noise=0 this run is identical to seed 1")
+    print(f"solving {len(puzzles)} {a.set} puzzles on {len(chunks)} workers...", flush=True)
     with tempfile.TemporaryDirectory() as td, ThreadPoolExecutor(len(chunks)) as ex:
-        for out in ex.map(lambda kc: run_chunk(kc[1], a, Path(td), kc[0]), enumerate(chunks)):
-            res.update(out)
+        futs = [ex.submit(run_chunk, c, a, Path(td), k) for k, c in enumerate(chunks)]
+        while not all(f.done() for f in futs):
+            wait(futs, timeout=5)
+            progress(Path(td), len(chunks), len(puzzles), t0)
+        print()
+        for f in futs:
+            res.update(f.result())
     bad = 0
     for pid in list(res):
         err = check(byid[pid], res[pid])
