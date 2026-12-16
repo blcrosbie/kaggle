@@ -1,0 +1,11 @@
+  100/1000 done, 91s, gain so far 0
+  200/1000 done, 182s, gain so far 0
+  300/1000 done, 241s, gain so far 0
+  400/1000 done, 311s, gain so far 0
+  500/1000 done, 371s, gain so far 0
+  600/1000 done, 426s, gain so far 0
+  700/1000 done, 500s, gain so far 0
+  800/1000 done, 571s, gain so far 0
+  900/1000 done, 630s, gain so far 0
+  1000/1000 done, 688s, gain so far 0
+scaffold: 0 puzzles improved, -0 total, 688s

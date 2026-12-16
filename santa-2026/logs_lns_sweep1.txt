@@ -1,0 +1,1 @@
+[seed 11] 1000 puzzles x 10.0s in 674s: improved 0, saved 0; best total 124799
