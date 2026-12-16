@@ -1,2 +1,9 @@
 march-machine-learning-mania-2026/input/MMasseyOrdinals.csv filter=lfs diff=lfs merge=lfs -text
 *.csv filter=lfs diff=lfs merge=lfs -text
+
+# Line endings: this repo is used on Windows 11 and Ubuntu.
+# Shell scripts must be LF or bash fails with "$'\r': command not found"; Windows-only scripts stay CRLF.
+*.sh  text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
