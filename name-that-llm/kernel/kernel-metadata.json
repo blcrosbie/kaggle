@@ -1,0 +1,13 @@
+{
+  "id": "blcrosbie/name-that-llm-v1-tfidf-prompt-assignment",
+  "title": "Name That LLM v1 - TFIDF + prompt assignment",
+  "code_file": "name_that_llm_v1.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": false,
+  "dataset_sources": [],
+  "competition_sources": ["name-that-llm"],
+  "kernel_sources": []
+}
