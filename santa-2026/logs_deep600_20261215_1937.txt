@@ -1,0 +1,28 @@
+=== batch 1/9 start 19:37 (12 puzzles)
+[seed 9001] 12 puzzles x 600.0s in 601s: improved 0, saved 0; best total 124449
+=== batch 1 done 19:47
+=== batch 2/9 start 19:47 (12 puzzles)
+[seed 9002] 12 puzzles x 600.0s in 602s: improved 0, saved 0; best total 124449
+=== batch 2 done 19:57
+=== batch 3/9 start 19:57 (12 puzzles)
+[seed 9003] 12 puzzles x 600.0s in 602s: improved 0, saved 0; best total 124449
+=== batch 3 done 20:07
+=== batch 4/9 start 20:07 (12 puzzles)
+[seed 9004] 12 puzzles x 600.0s in 603s: improved 0, saved 0; best total 124449
+=== batch 4 done 20:17
+=== batch 5/9 start 20:17 (12 puzzles)
+[seed 9005] 12 puzzles x 600.0s in 601s: improved 0, saved 0; best total 124449
+=== batch 5 done 20:27
+=== batch 6/9 start 20:27 (12 puzzles)
+[seed 9006] 12 puzzles x 600.0s in 602s: improved 0, saved 0; best total 124449
+=== batch 6 done 20:37
+=== batch 7/9 start 20:37 (12 puzzles)
+[seed 9007] 12 puzzles x 600.0s in 601s: improved 0, saved 0; best total 124449
+=== batch 7 done 20:47
+=== batch 8/9 start 20:47 (12 puzzles)
+[seed 9008] 12 puzzles x 600.0s in 601s: improved 0, saved 0; best total 124449
+=== batch 8 done 20:57
+=== batch 9/9 start 20:57 (4 puzzles)
+[seed 9009] 4 puzzles x 600.0s in 601s: improved 0, saved 0; best total 124449
+=== batch 9 done 21:07
+=== ALL DONE

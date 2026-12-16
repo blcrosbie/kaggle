@@ -1,0 +1,21 @@
+  50/1000 done 101s, gain so far 0
+  100/1000 done 181s, gain so far 0
+  150/1000 done 261s, gain so far 0
+  200/1000 done 342s, gain so far 0
+  250/1000 done 422s, gain so far 0
+  300/1000 done 503s, gain so far 0
+  350/1000 done 584s, gain so far 0
+  400/1000 done 683s, gain so far 0
+  450/1000 done 764s, gain so far 0
+  500/1000 done 844s, gain so far 0
+  550/1000 done 925s, gain so far 0
+  600/1000 done 1005s, gain so far 0
+  650/1000 done 1086s, gain so far 0
+  700/1000 done 1167s, gain so far 0
+  750/1000 done 1265s, gain so far 0
+  800/1000 done 1346s, gain so far 0
+  850/1000 done 1427s, gain so far 0
+  900/1000 done 1507s, gain so far 0
+  950/1000 done 1588s, gain so far 0
+  1000/1000 done 1669s, gain so far 0
+recombine: 0 puzzles improved, -0 total, 1669s, stats {'moves': 6018680, 'fail': 3404335, 'acc': 880515}

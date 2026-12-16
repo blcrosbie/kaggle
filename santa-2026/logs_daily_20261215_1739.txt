@@ -1,0 +1,35 @@
+== environment
+os        : Linux 7.0.0-48-generic (x86_64)  cores=12
+python    : /home/hgsol/dev/blcrosbie/kaggle/santa-2026/.venv/bin/python (3.14.4)
+venv      : /home/hgsol/dev/blcrosbie/kaggle/santa-2026/.venv (active)
+compiler  : /usr/bin/g++  g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+.env      : /home/hgsol/dev/blcrosbie/kaggle/.env
+kaggle    : auth via KAGGLE_API_TOKEN env/.env
+data      : puzzles.csv ok
+data      : practice_puzzles.csv ok
+binary    : /home/hgsol/dev/blcrosbie/kaggle/santa-2026/cpp/build/solver
+binary    : /home/hgsol/dev/blcrosbie/kaggle/santa-2026/cpp/build/lns
+== refresh public sources
+  georgymamarin/santa-2026-two-program-lineages -> 0
+  ishankarnick/santa-2026-frontier-programs -> 0
+  viktorbarbarich/santa-2026-value-graph-lns-programs -> 0
+  viktorbarbarich/santa-2026-best-programs-explained -> 0
+  goodpjw2008/santa-2026-dag-lns-programs -> 0
+  leoprovorov/santa-2026-ice-and-fire-programs -> 0
+  royalacecat/santa-2026-fusion-frontier-data -> 0
+  eldlabl0/santa-likes-elfs-solutions -> 0
+  ozertuu/santa-2026-sota-portfolio-programs -> 0
+  ozertuu/santa-2026-verified-programs -> 0
+  alexchilton/santa-2026-rudolph-programs -> 0
+  prvsiyan/santa-is-not-happy-programs -> 0
+  sefacicek46/santa-2026-hyperwalk-programs-127988 -> 0
+  evgendvorkin/santa-2026-arithmetic-program-atlas -> 0
+  goodpjw2008/santa-2026-deep-rebuild-annealing-lb-124-799 -> 0
+  leoprovorov/cut-regrow-value-set-search-santa-2026 -> 0
+  ozertuu/santa-2026-sota-portfolio-lb-124-799 -> 0
+  boruikang/santa-2026-live-intel-frontier-lb-124-799 -> 0
+  viktorbarbarich/100k-is-probably-out-of-reach-trying-to-prove-it -> 0
+== merge
+best total: 124450
+== LNS for 8 h
+[seed 1797374408] 1000 puzzles x 20.0s in 1683s: improved 0, saved 0; best total 124450
